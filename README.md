@@ -33,6 +33,12 @@
   <a href="#license"><b>License</b></a>
 </p>
 
+<p align="center">
+  <a href="docs/promo.mp4"><img src="docs/promo.gif" alt="Scribe in 38 seconds: a notebook's figures and numbers flow into the paper, compiled on your machine" width="400"></a>
+  <br>
+  <sub><a href="docs/promo.mp4">Watch with sound</a></sub>
+</p>
+
 <br>
 
 Scribe is a desktop editor for LaTeX papers. A paper, the Python notebooks behind it and the
