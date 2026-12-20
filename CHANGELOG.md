@@ -2,6 +2,19 @@
 
 Each version's notes become its release notes on GitHub.
 
+## 1.4.0
+
+- Paper map (View > Panels > Show Paper Map): the notebooks, the figures and values they make,
+  the sections that use them, the citations and the notes, in columns beside the editor. Out of
+  date, unused and missing things are marked; hovering shows a figure's notebook and section,
+  and a click opens the cell, section, entry or note.
+- Write notebooks in Neovim with [folio.nvim](https://github.com/GeorgeKiritsis/folio.nvim):
+  saving a notebook there runs it with Scribe, and an open Scribe refreshes its figures and
+  values and compiles (with Compile on Save).
+- `scribe --run-notebook <file> --project <dir>` runs a notebook without a window, for any
+  editor or script.
+- A notebook run inside Scribe and one started from outside no longer share a runner file.
+
 ## 1.3.1
 
 - macOS has a download again: 1.2.3 and 1.3.0 were released without one, because GitHub had no
