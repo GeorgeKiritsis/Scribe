@@ -1,8 +1,8 @@
 # Changelog
 
-Each version's notes become its release notes on GitHub.
+Each version's notes become its release notes on GitHub. Every version has the date it was released.
 
-## 1.4.0
+## 1.4.0 (2026-12-20)
 
 - Paper map (View > Panels > Show Paper Map): the notebooks, the figures and values they make,
   the sections that use them, the citations and the notes, in columns beside the editor. Out of
@@ -15,7 +15,7 @@ Each version's notes become its release notes on GitHub.
   editor or script.
 - A notebook run inside Scribe and one started from outside no longer share a runner file.
 
-## 1.3.1
+## 1.3.1 (2026-12-01)
 
 - macOS has a download again: 1.2.3 and 1.3.0 were released without one, because GitHub had no
   Mac free to build them. Macs on 1.2.2 are offered this update.
@@ -25,7 +25,7 @@ Each version's notes become its release notes on GitHub.
 - A file open in Scribe reloads when another program changes it on disk (git, a script, Claude),
   keeping the cursor; with unsaved edits, Scribe asks which version to keep.
 
-## 1.3.0
+## 1.3.0 (2026-11-30)
 
 - Python language server (BasedPyright, Pyright or python-lsp-server): completion, hover cards,
   signature help, go to definition (F12 or ⌘-click), find references (Shift+F12), rename (F2) and
@@ -43,14 +43,14 @@ Each version's notes become its release notes on GitHub.
   the terminal focused too.
 - Starting Scribe can no longer hang on a shell profile that prints a lot or leaves a job running.
 
-## 1.2.3
+## 1.2.3 (2026-11-02)
 
 - Linux AppImage: notebooks, the terminal, git and LaTeX use your system's libraries again, so
   packages with compiled parts (matplotlib, Pillow, NumPy) import as they do in your own shell,
   and Install LaTeX can download.
 - The welcome screen says "On this computer" instead of "On this Mac".
 
-## 1.2.2
+## 1.2.2 (2026-11-01)
 
 - The compile shortcut works with the cursor in the editor again, instead of adding a blank line.
 - On Windows and Linux, shortcuts are shown as Ctrl+… instead of with the Mac's symbols, and the
@@ -59,20 +59,20 @@ Each version's notes become its release notes on GitHub.
   "No module named 'encodings'".
 - After an update, Scribe shows what changed. Help > What's New shows it again.
 
-## 1.2.1
+## 1.2.1 (2026-10-29)
 
 - macOS: the app is signed as a whole, so a downloaded copy can be opened with Open Anyway in
   System Settings > Privacy & Security instead of being reported as damaged.
 - The welcome screen and About show the right version.
 
-## 1.2.0
+## 1.2.0 (2026-10-29)
 
 - Track changes and comments, kept in the source with the `changes` package: typing and deleting
   are marked as you go, comments sit in the margin of the PDF, and the Review panel accepts or
   rejects each one.
 - Shorter menus, with Insert, Review and Notes menus of their own.
 
-## 1.1.0
+## 1.1.0 (2026-10-29)
 
 The first release.
 

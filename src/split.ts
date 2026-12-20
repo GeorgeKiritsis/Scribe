@@ -41,8 +41,9 @@ export function activeEditor(): EditorView | null {
 /** The side editor has the keyboard, so save and edit commands should act on it. */
 export const sideFocused = () => !!sideView?.hasFocus;
 
-// Same icon and wording as a tab: a file shows its type, anything else (a diff) the git mark.
-function renderTitle(text: string) {
+// Same icon and wording as a tab: a file shows its type, a view its own icon, anything else (a
+// diff) the git mark.
+function renderTitle(text: string, viewIcon?: string) {
   const icon = document.createElement("span");
   if (sideFile) {
     const ext = sideFile.slice(sideFile.lastIndexOf(".") + 1).toLowerCase();
@@ -50,7 +51,7 @@ function renderTitle(text: string) {
     icon.innerHTML = FILE_ICON[ext] ?? FILE_ICON.text;
   } else {
     icon.className = "file-icon";
-    icon.innerHTML = ICONS.branch;
+    icon.innerHTML = viewIcon ?? ICONS.branch;
   }
   const label = document.createElement("span");
   label.className = "side-label";
@@ -137,12 +138,12 @@ export async function openToSide(rel: string) {
 }
 
 /** Show something read-only (a diff, say) in the side pane. */
-export async function showInSide(title: string, content: HTMLElement) {
+export async function showInSide(title: string, content: HTMLElement, icon?: string) {
   await saveSide();
   clear();
   show();
   body.appendChild(content);
-  renderTitle(title);
+  renderTitle(title, icon);
 }
 
 /** Bring the side editor in line with changed preferences (theme, Vim keys, line numbers). */

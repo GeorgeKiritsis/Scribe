@@ -5,7 +5,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { current, mainFile, root } from "./core";
 import { runNotebook } from "./build";
-import { ICONS } from "./icons";
+import { COMMAND_ICONS, ICONS } from "./icons";
 import { findNote, NOTE, noteLinks } from "./notes";
 import { nbCells, revealCell } from "./notebook";
 import { paperOutline } from "./outline";
@@ -47,7 +47,7 @@ const shown = () => !!pane?.box.isConnected;
 export async function showPaperMap() {
   if (!root) return;
   pane = buildPane();
-  await showInSide("Paper map", pane.box);
+  await showInSide("Paper map", pane.box, COMMAND_ICONS["view.paperMap"]);
   await refreshIndex().catch(() => {});
   draw();
 }

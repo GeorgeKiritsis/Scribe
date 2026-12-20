@@ -206,6 +206,11 @@ editor, Overleaf included.
 
 ### The paper map
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/map-dark.png">
+  <img src="docs/map-light.png" alt="The Paper map beside the paper's source: the notebook, the figures and values it makes, the sections, citations and notes in columns, with the figure fig-curves lit up from its notebook to the Results section that shows it">
+</picture>
+
 View > Panels > Show Paper Map draws the paper in columns, beside the editor: the notebooks, the
 figures and values they make, the sections that use them, what each section cites, and the notes
 that link to it all. Figures from a notebook that changed since it ran are marked out of date,
