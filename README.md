@@ -56,6 +56,7 @@ nothing is uploaded.
 - [An assistant, with your own model](#an-assistant-with-your-own-model)
 - [Track changes and comments](#track-changes-and-comments)
 - [Revisions and the response to reviewers](#revisions-and-the-response-to-reviewers)
+- [The paper map](#the-paper-map)
 - [Before submitting](#before-submitting)
 - [References](#references)
 - [Notes, reading and revision cards](#notes-reading-and-revision-cards)
@@ -203,6 +204,15 @@ editor, Overleaf included.
   in the marked-up PDF is quoted into it with its page.
 - **History**: earlier versions of every file are kept on save, to compare with now or restore.
 
+### The paper map
+
+View > Panels > Show Paper Map draws the paper in columns, beside the editor: the notebooks, the
+figures and values they make, the sections that use them, what each section cites, and the notes
+that link to it all. Figures from a notebook that changed since it ran are marked out of date,
+what the paper never uses has a dashed outline, and a `\nbval` or `\cite` with nothing behind it
+is marked missing. Hovering a node lights up its chain (the notebook behind a figure and the
+section that shows it), and clicking it opens the cell, the section, the `.bib` entry or the note.
+
 ### Before submitting
 
 One command lists missing citations and labels, figures the text never refers to, notebooks that
@@ -266,6 +276,19 @@ notebook. With `--allow-writes` (Settings > Claude > Let Claude edit files) it c
 file or an exact piece of one. It works inside that one folder only, like everything in Scribe;
 every write keeps the old text in History, and a file open in Scribe reloads when Claude changes
 it (or asks first, if you have unsaved edits in it).
+
+## Notebooks from Neovim (folio)
+
+[folio.nvim](https://github.com/GeorgeKiritsis/folio.nvim) runs Jupyter notebooks inside Neovim.
+In a Scribe project, saving a notebook there runs it with Scribe, so its figures and values reach
+the paper, and an open Scribe window compiles if Compile on Save is on. folio calls:
+
+```sh
+/Applications/Scribe.app/Contents/MacOS/scribe --run-notebook notebooks/experiment.ipynb --project ~/papers/thesis
+```
+
+which any editor or script can call too: it runs the notebook like Run Notebooks, prints one line
+saying what it made, puts the log on stderr, and exits with 1 when the notebook fails.
 
 ## Keyboard shortcuts
 

@@ -11,4 +11,4 @@ scribe-values.tex
 .scribe/
 .papyrus/
 .scribe-kernel.py
-.scribe-runner.py
+.scribe-runner*.py

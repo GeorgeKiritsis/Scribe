@@ -493,11 +493,29 @@ async function pasteImage(view: EditorView, file: File, note: string) {
 // ---------- following links ----------
 export const noteName = (rel: string) => baseName(rel).replace(NOTE, "");
 
+/** The note `name` ([[name]]) means among `files`: by path, else by name, ignoring case. */
+export function findNote(name: string, files: string[]): string | undefined {
+  const wanted = name.trim().replace(NOTE, "").toLowerCase();
+  const notes = files.filter((f) => NOTE.test(f));
+  return notes.find((f) => f.replace(NOTE, "").toLowerCase() === wanted) ?? notes.find((f) => noteName(f).toLowerCase() === wanted);
+}
+
+/** A note's [[links]] and @citations with their lines, leaving out code and maths. */
+export function noteLinks(text: string): { links: { target: string; line: number }[]; cites: { key: string; line: number }[] } {
+  const skip: [number, number][] = [...codeRanges(text), ...mathSpans(text).map((s): [number, number] => [s.from, s.to])];
+  const lineAt = (at: number) => text.slice(0, at).split("\n").length;
+  const links = [...text.matchAll(/\[\[([^\[\]\n|]+)(?:\|[^\[\]\n]+)?\]\]/g)]
+    .filter((m) => !inside(skip, m.index!))
+    .map((m) => ({ target: m[1].trim(), line: lineAt(m.index!) }));
+  const cites = [...text.matchAll(/(?<![\w@\\])@([A-Za-z][\w:.-]*\w)/g)]
+    .filter((m) => !inside(skip, m.index!))
+    .map((m) => ({ key: m[1], line: lineAt(m.index!) }));
+  return { links, cites };
+}
+
 /** The note a [[name]] link points to: a note with that name anywhere, else a new one beside this note. */
 async function resolveNote(name: string, from: string | null): Promise<string> {
-  const files = (await listFiles()).filter((f) => NOTE.test(f));
-  const wanted = name.replace(NOTE, "").toLowerCase();
-  const hit = files.find((f) => f.replace(NOTE, "").toLowerCase() === wanted) ?? files.find((f) => noteName(f).toLowerCase() === wanted);
+  const hit = findNote(name, await listFiles());
   if (hit) return hit;
   const folder = from?.includes("/") ? from.slice(0, from.lastIndexOf("/") + 1) : `${NOTES_DIR}/`;
   return `${folder}${name.replace(NOTE, "")}.md`;
@@ -846,13 +864,7 @@ function section(title: string): HTMLElement {
 
 /** Does this note link to `rel`, by name or by path? */
 function linksTo(text: string, rel: string): boolean {
-  const name = noteName(rel).toLowerCase();
-  const path = rel.replace(NOTE, "").toLowerCase();
-  for (const m of text.matchAll(/\[\[([^\[\]\n|]+)/g)) {
-    const target = m[1].trim().replace(NOTE, "").toLowerCase();
-    if (target === name || target === path) return true;
-  }
-  return false;
+  return noteLinks(text).links.some((l) => findNote(l.target, [rel]) === rel);
 }
 
 // #tags: a # straight before a word, not a heading (which needs a space) or part of a word or link.

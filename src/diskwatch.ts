@@ -3,14 +3,21 @@
 // focus and every few seconds while it has it. A file without unsaved edits takes the new text in
 // place (only the part that changed, so the cursor stays and Undo brings the old text back); a
 // file with unsaved edits asks which version to keep.
+//
+// The outputs of notebook runs (figures, scribe-values.tex) are watched too, focused or not: a run
+// from another editor (`scribe --run-notebook`, which folio calls on save) refreshes the figures and
+// values here and, with Compile on Save, compiles, so the PDF follows the notebook.
 import { invoke } from "@tauri-apps/api/core";
 import { ask } from "@tauri-apps/plugin-dialog";
 import { EditorView } from "@codemirror/view";
-import { assignDirty, current, dirty, renderCrumb, root, setStatus } from "./core";
+import { assignDirty, current, dirty, mainFile, renderCrumb, root, setStatus } from "./core";
+import { compile, compiling, running } from "./build";
+import { settings } from "./settings";
 import { view } from "./editor";
 import { isNotebook } from "./notebook";
 import { openFile } from "./project";
 import { sideFile, sideHasChanges, sideReloaded, sideView } from "./split";
+import { refreshIndexSoon } from "./texindex";
 
 type Stamp = [number, number] | null;
 
@@ -119,13 +126,50 @@ export async function checkDisk() {
   }
 }
 
+/** The stamps of what every notebook run writes (runs.json, even for a notebook with only
+ *  figures), as one key; null until first looked at. */
+let outputs: string | null = null;
+let checkingOutputs = false;
+const RUN_OUTPUTS = [".scribe/runs.json", "scribe-values.tex"];
+
+async function outputStamps(): Promise<string> {
+  const stamps = await invoke<Stamp[]>("file_stamps", { root, rels: RUN_OUTPUTS });
+  return stamps.map(key).join("|");
+}
+
+/** Scribe itself just ran notebooks: their outputs are not news. */
+export async function noteOutputs() {
+  if (root) outputs = await outputStamps().catch(() => outputs);
+}
+
+/** Notebook outputs written by another program: refresh, and compile if the project compiles on save. */
+async function checkOutputs() {
+  if (!root || checkingOutputs || running || compiling) return;
+  checkingOutputs = true;
+  try {
+    const now = await outputStamps();
+    const was = outputs;
+    outputs = now;
+    if (was === null || was === now || running || compiling) return;
+    setStatus("A notebook ran outside Scribe", "ok");
+    refreshIndexSoon();
+    if (settings.compileOnSave && mainFile) await compile({ quiet: true });
+  } catch {
+    // the project closed or the files went away while we looked
+  } finally {
+    checkingOutputs = false;
+  }
+}
+
 /** Forget what was known about the files (another project opened). */
 export function resetDiskWatch() {
   known.clear();
   declined.clear();
+  outputs = null;
 }
 
 window.addEventListener("focus", () => { checkDisk(); });
 window.setInterval(() => {
   if (document.hasFocus()) checkDisk();
+  checkOutputs(); // also in the background: the notebook is being edited in another window
 }, 3000);

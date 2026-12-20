@@ -12,7 +12,7 @@ use rmcp::{
     schemars, tool, tool_handler, tool_router, ErrorData, ServerHandler, ServiceExt,
 };
 use serde::Deserialize;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 /// Longest text a tool returns; the end of a long log is what matters, the start of a long file.
 const MAX_OUTPUT: usize = 60_000;
@@ -49,7 +49,7 @@ fn tail(text: &str) -> String {
 }
 
 /// Errors from the app's commands may be `user_error` JSON; give the model the words.
-fn words(e: String) -> String {
+pub(crate) fn words(e: String) -> String {
     match serde_json::from_str::<serde_json::Value>(&e) {
         Ok(v) if v.get("message").is_some() => {
             let message = v["message"].as_str().unwrap_or_default();
@@ -314,15 +314,7 @@ impl ServerHandler for Scribe {
 
 /// `--mcp --project <dir> [--allow-writes]`: serves until the client closes stdin.
 pub fn serve_from_args(args: &[String]) -> Result<(), String> {
-    let project = args
-        .windows(2)
-        .find(|w| w[0] == "--project")
-        .map(|w| w[1].clone())
-        .ok_or("--mcp needs --project <folder>: the Scribe project the tools work on.")?;
-    let root: PathBuf = Path::new(&project).canonicalize().map_err(|e| format!("Can't open the project folder {project}: {e}"))?;
-    if !root.is_dir() {
-        return Err(format!("{project} isn't a folder."));
-    }
+    let root: PathBuf = crate::cli::project_arg(args, "--mcp")?;
     let allow_writes = args.iter().any(|a| a == "--allow-writes");
     let server = Scribe::new(root.to_string_lossy().into_owned(), allow_writes);
     // stdout carries the protocol; anything to say goes to stderr

@@ -40,7 +40,8 @@ async function textOf(rel: string): Promise<string> {
   return invoke<string>("read_file", { root, rel }).catch(() => "");
 }
 
-async function collect(rel: string, depth: number, seen: Set<string>): Promise<Entry[]> {
+/** `inputs`: keep the \\input lines too, with the file they bring in as their title. */
+async function collect(rel: string, depth: number, seen: Set<string>, inputs = false): Promise<Entry[]> {
   if (seen.has(rel) || depth > 4) return []; // a file that inputs itself, or absurd nesting
   seen.add(rel);
   const out: Entry[] = [];
@@ -49,10 +50,17 @@ async function collect(rel: string, depth: number, seen: Set<string>): Promise<E
       out.push({ ...item, file: rel });
       continue;
     }
-    const target = /\.\w+$/.test(item.title) ? item.title : `${item.title}.tex`;
-    out.push(...(await collect(target.replace(/^\.\//, ""), depth + 1, seen)));
+    const target = (/\.\w+$/.test(item.title) ? item.title : `${item.title}.tex`).replace(/^\.\//, "");
+    if (inputs) out.push({ ...item, title: target, file: rel });
+    out.push(...(await collect(target, depth + 1, seen, inputs)));
   }
   return out;
+}
+
+/** The paper in reading order from its main file, following \\input: headings, floats and
+ *  the \\input lines (titled with the file they bring in). */
+export async function paperOutline(): Promise<(OutlineItem & { file: string })[]> {
+  return mainFile ? collect(mainFile, 0, new Set(), true) : [];
 }
 
 /** "# Heading" lines of a Markdown note, outside fenced code. */

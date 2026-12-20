@@ -5,19 +5,13 @@ import { mainFile, root, setStatus } from "./core";
 import { Problem } from "./diagnostics";
 import { setProblems } from "./problems";
 import { listFiles } from "./project";
-import { index, refreshIndex, scanNotes, stripComments } from "./texindex";
+import { index, refreshIndex, scanNotes, scanUses, stripComments, Use } from "./texindex";
 
-const CITE = /\\(?:no)?(?:cite|citep|citet|citealp|citealt|citeauthor|citeyear|parencite|textcite|autocite|footcite)\*?(?:\[[^\]]*\]){0,2}\{([^{}]*)\}/g;
-const REF = /\\(?:ref|eqref|autoref|cref|Cref|pageref|nameref|vref)\*?\{([^{}]*)\}/g;
 const LABEL = /\\label\{([^{}]*)\}/g;
-const GRAPHIC = /\\includegraphics\*?(?:\[[^\]]*\])?\{([^{}]*)\}/g;
-const VALUE = /\\nb(val|table|math)\{([^{}]*)\}/g;
 const GRAPHIC_EXT = ["", ".pdf", ".png", ".jpg", ".jpeg", ".eps"];
 const MB = 1024 * 1024;
 
 interface Sizes { rel: string; bytes: number; }
-
-const lineAt = (text: string, at: number) => text.slice(0, at).split("\n").length;
 
 export async function checkBeforeSubmitting() {
   if (!root) return;
@@ -35,14 +29,17 @@ export async function checkBeforeSubmitting() {
   const labels = new Map<string, { file: string; line: number; float: boolean }>();
   const referenced = new Set<string>();
 
+  const uses = new Map<string, Use[]>();
+  for (const [file, text] of texts) uses.set(file, scanUses(text));
+  const values = new Set(index.values.map((v) => v.name));
+
   for (const [file, text] of texts) {
-    for (const m of text.matchAll(CITE)) {
-      for (const key of m[1].split(",").map((k) => k.trim()).filter(Boolean)) {
-        cited.add(key);
-        if (!bibKeys.has(key)) found.push({ file, line: lineAt(text, m.index!), severity: "error", message: `No bibliography entry for \\cite{${key}}` });
-      }
+    const here = uses.get(file)!;
+    for (const use of here.filter((u) => u.kind === "cite")) {
+      cited.add(use.name);
+      if (!bibKeys.has(use.name)) found.push({ file, line: use.line, severity: "error", message: `No bibliography entry for \\cite{${use.name}}` });
     }
-    for (const m of text.matchAll(REF)) for (const key of m[1].split(",").map((k) => k.trim())) referenced.add(key);
+    for (const use of here.filter((u) => u.kind === "ref")) referenced.add(use.name);
     // Labels inside figure and table environments are the ones a reader expects to be referred to.
     let float = 0;
     text.split("\n").forEach((line, i) => {
@@ -50,26 +47,22 @@ export async function checkBeforeSubmitting() {
       for (const m of line.matchAll(LABEL)) labels.set(m[1], { file, line: i + 1, float: float > 0 });
       float -= (line.match(/\\end\{(?:figure|table|sidewaysfigure|sidewaystable|wrapfigure)\*?\}/g) ?? []).length;
     });
-    for (const m of text.matchAll(GRAPHIC)) {
-      const name = m[1].trim();
-      if (!GRAPHIC_EXT.some((ext) => files.includes(name + ext))) {
-        found.push({ file, line: lineAt(text, m.index!), severity: "error", message: `Image not found: ${name}` });
+    for (const use of here.filter((u) => u.kind === "graphic")) {
+      if (!GRAPHIC_EXT.some((ext) => files.includes(use.name + ext))) {
+        found.push({ file, line: use.line, severity: "error", message: `Image not found: ${use.name}` });
       }
     }
-    const values = new Set(index.values.map((v) => v.name));
-    for (const m of text.matchAll(VALUE)) {
-      if (!values.has(m[2])) found.push({ file, line: lineAt(text, m.index!), severity: "error", message: `No notebook exports \\nb${m[1]}{${m[2]}}. Run the notebooks, or check the name.` });
+    for (const use of here.filter((u) => u.kind === "value")) {
+      if (!values.has(use.name)) found.push({ file, line: use.line, severity: "error", message: `No notebook exports \\nb${use.command}{${use.name}}. Run the notebooks, or check the name.` });
     }
     for (const note of scanNotes(text)) {
       found.push({ file, line: note.line, severity: "warning", message: `${note.kind} left in the paper: ${note.text || "(no text)"}` });
     }
   }
 
-  for (const [file, text] of texts) {
-    for (const m of text.matchAll(REF)) {
-      for (const key of m[1].split(",").map((k) => k.trim())) {
-        if (!labels.has(key)) found.push({ file, line: lineAt(text, m.index!), severity: "error", message: `\\ref to a label that doesn't exist: ${key}` });
-      }
+  for (const [file, here] of uses) {
+    for (const use of here.filter((u) => u.kind === "ref")) {
+      if (!labels.has(use.name)) found.push({ file, line: use.line, severity: "error", message: `\\ref to a label that doesn't exist: ${use.name}` });
     }
   }
   for (const [key, where] of labels) {

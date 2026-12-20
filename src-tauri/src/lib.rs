@@ -5,6 +5,7 @@
 //! symlinks pointing outside). That boundary matters once projects are shared.
 
 mod ai;
+mod cli;
 mod lsp;
 mod mcp;
 mod python;
@@ -1223,13 +1224,15 @@ fn run_notebook_blocking(root: &str, rel: &str) -> Result<RunResult, String> {
     let script = build_runner_script(&cells, rel);
     let root_dir = Path::new(root).canonicalize().map_err(|e| format!("Can't open the project folder {root}: {e}"))?;
     let python = python::project_python(&root_dir)?;
-    let runner_path = root_dir.join(".scribe-runner.py");
+    // one per process, so a run from `--run-notebook` and one in the app don't share it
+    let runner_name = format!(".scribe-runner-{}.py", std::process::id());
+    let runner_path = root_dir.join(&runner_name);
 
     std::fs::write(&runner_path, &script).map_err(|e| format!("Can't write {} in the project: {e}", runner_path.display()))?;
 
     let out = python
         .command()
-        .arg(".scribe-runner.py")
+        .arg(&runner_name)
         .current_dir(&root_dir)
         .output()
         .map_err(|e| user_error("python-start", format!("Couldn't start Python ({}): {e}", python.path), "Settings > Python > Interpreter shows which Python the project uses; Detect finds it again."))?;
@@ -2968,6 +2971,11 @@ pub fn run() {
             std::process::exit(1);
         }
         return;
+    }
+    // `scribe --run-notebook <file> --project <dir>`: runs one notebook like the Run button, no
+    // window, for another editor to call on save (cli.rs)
+    if args.iter().any(|a| a == "--run-notebook") {
+        std::process::exit(cli::run_notebook_from_args(&args));
     }
     let builder = tauri::Builder::default();
     // The default menu binds Cmd+W to Close Window, which would swallow "close tab".

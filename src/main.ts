@@ -51,6 +51,7 @@ import { showWhatsNew, whatsNewAfterUpdate } from "./whatsnew";
 import { copyAsLatex, exportNotePdf, isNote, newNote, notePrefs, quickNote, refreshNotes, todaysNote } from "./notes";
 import { activeEditor, closeSide, openToSide, sideOpen } from "./split";
 import { loadProfile } from "./profile";
+import { showPaperMap } from "./papermap";
 import { renderProblemCount } from "./statusbar";
 import { closeTab, openTabs } from "./tabs";
 import { canRunFile, runFile, shellAlive, showTerminal, stopTerminal, termPanel } from "./terminal";
@@ -170,6 +171,7 @@ register(
   { id: "view.quickOpen", group: "View", title: "Go to File…", keys: "Mod-p", run: quickOpen, enabled: hasProject },
   { id: "view.files", group: "View", title: "Show Files", enabled: hasProject, run: () => showSidebar("files") },
   { id: "view.figures", group: "View", title: "Show Figures", enabled: hasProject, run: () => showSidebar("figures") },
+  { id: "view.paperMap", group: "View", title: "Show Paper Map", enabled: hasProject, run: showPaperMap },
   { id: "view.outline", group: "View", title: "Show Outline", enabled: hasProject, run: () => { showSidebar("files"); showOutline(true); } },
   { id: "view.references", group: "View", title: "Show References", enabled: hasProject, run: () => showSidebar("references") },
   { id: "view.symbols", group: "View", title: "Show Symbols", enabled: hasProject, run: () => showSidebar("symbols") },
@@ -404,7 +406,7 @@ createMenubar($("menubar"), [
       {
         title: "Panels",
         icon: ICONS.layout,
-        submenu: () => ["view.files", "edit.findInProject", "view.outline", "view.figures", "view.references", "view.symbols", "view.notes", "view.git", "view.history", "view.review", "view.assistant"],
+        submenu: () => ["view.files", "edit.findInProject", "view.outline", "view.paperMap", "view.figures", "view.references", "view.symbols", "view.notes", "view.git", "view.history", "view.review", "view.assistant"],
       },
       "view.sidebar", "view.preview", "view.log", "view.pythonOutput", "view.terminal", "-",
       "view.openSide", "view.closeSide", "view.focus", "-",

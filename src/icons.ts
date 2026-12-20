@@ -80,6 +80,7 @@ export const COMMAND_ICONS: Record<string, string> = {
   "view.pdfFind": icon(PAGE + '<circle cx="7.5" cy="9" r="1.75"/><path d="M8.75 10.25l1.5 1.5"/>'),
   "view.vim": icon('<path d="M2.5 3.5h3l2.5 6.5 2.5-6.5h3M4 3.5l4 9 4-9"/>'),
   "view.relativeNumbers": icon('<path d="M3 4.5h1.25v3.25M3 12.25h2.25c0-1.5-2.25-1.25-2.25-2.75 0-.6.5-1 1.1-1s1.1.4 1.15.9M8 5.25h5.5M8 8h5.5M8 10.75h5.5"/>'),
+  "view.paperMap": icon('<rect x="1.75" y="2.5" width="4" height="3" rx=".75"/><rect x="10.25" y="2.5" width="4" height="3" rx=".75"/><rect x="10.25" y="10.5" width="4" height="3" rx=".75"/><path d="M5.75 4h4.5M5.75 4c2.25 0 2 8 4.5 8"/>'),
   "view.outline": icon('<path d="M2.5 3.5h11M5 6.5h8.5M5 9.5h8.5M7.5 12.5h6"/>'),
   "view.git": ICONS.branch,
   "view.references": icon('<path d="M3.25 2.5h7.5a1.5 1.5 0 011.5 1.5v9.5H4.75a1.5 1.5 0 01-1.5-1.5V2.5z"/><path d="M3.25 12a1.5 1.5 0 011.5-1.5h7.5M6 5.5h3.5"/>'),

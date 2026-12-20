@@ -13,12 +13,21 @@ import { saveSide, sideFocused } from "./split";
 import { refreshIndexSoon } from "./texindex";
 import { refreshFiles } from "./sidebar";
 import { CompileResult, NotebookInfo, RunResult } from "./types";
+import { noteOutputs } from "./diskwatch";
 
 // ---------- notebooks ----------
 export let running = false;
 
 export async function runStaleNotebooks(): Promise<boolean> {
   if (!root) return true;
+  try {
+    return await runStale();
+  } finally {
+    await noteOutputs(); // what these runs wrote is not news to the disk watch
+  }
+}
+
+async function runStale(): Promise<boolean> {
   const files = await listFiles();
   const pyFiles = files.filter((f) => NOTEBOOK_SOURCE.test(f));
 
@@ -83,6 +92,7 @@ export async function runNotebook() {
     refreshIndexSoon();
     await refreshFiles();
   } finally {
+    await noteOutputs();
     running = false;
     $<HTMLButtonElement>("btn-run").disabled = false;
   }

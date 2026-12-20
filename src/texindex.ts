@@ -9,7 +9,7 @@ export interface BibEntry { key: string; title: string; /** The .bib file it is 
 /** How a notebook was last run, as recorded by the batch runner. */
 export interface RunInfo { date: string; python: string; packages: Record<string, string>; commit: string; seed: string | null; }
 export interface FigureEntry { id: string; notebook: string; stale: boolean; used: boolean; }
-export interface ValueEntry { name: string; notebook: string; value: string | null; used: boolean; }
+export interface ValueEntry { name: string; notebook: string; value: string | null; used: boolean; /** Its notebook changed since the last export. */ stale: boolean; }
 /** A TikZ picture in a .tex or .tikz file. */
 export interface TikzEntry { file: string; /** 1-based. */ line: number; label: string | null; caption: string | null; source: string; }
 
@@ -36,6 +36,9 @@ const empty = (): ProjectIndex =>
   ({ labels: [], bib: [], cited: [], figures: [], values: [], runs: {}, texFiles: [], graphics: [], tikz: [] });
 
 export let index: ProjectIndex = empty();
+
+/** Called with each new index (the Paper map redraws from it). */
+export const indexListeners: ((index: ProjectIndex) => void)[] = [];
 
 // ----- pure scanners -----
 
@@ -80,6 +83,55 @@ export const scanCites = (tex: string) =>
       .map((key) => key.trim())
       .filter(Boolean),
   );
+
+// ----- where things are used -----
+
+export const CITE = /\\(?:no)?(?:cite|citep|citet|citealp|citealt|citeauthor|citeyear|parencite|textcite|autocite|footcite)\*?(?:\[[^\]]*\]){0,2}\{([^{}]*)\}/g;
+export const REF = /\\(?:ref|eqref|autoref|cref|Cref|pageref|nameref|vref)\*?\{([^{}]*)\}/g;
+export const GRAPHIC = /\\includegraphics\*?(?:\[[^\]]*\])?\{([^{}]*)\}/g;
+const VALUE = /\\nb(val|table|math)\{([^{}]*)\}/g;
+const NBFIG = /\\nbfig\{([^{}]*)\}/g;
+const FIGURE_FILE = /^(?:\.\/)?figures\/([^{}]+?)(?:\.pdf)?$/;
+
+/** A use of something defined elsewhere: a citation key, a label, an image, a notebook figure
+ *  (\nbfig{id}, or figures/id included directly) or value (\nbval, \nbtable, \nbmath). */
+export interface Use {
+  kind: "cite" | "ref" | "graphic" | "figure" | "value";
+  name: string;
+  /** 1-based. */
+  line: number;
+  /** For values: val, table or math. */
+  command?: string;
+}
+
+/** Every use in a .tex source, in order of kind then position. */
+export function scanUses(tex: string): Use[] {
+  const text = stripComments(tex);
+  const starts = [0];
+  for (let i = text.indexOf("\n"); i >= 0; i = text.indexOf("\n", i + 1)) starts.push(i + 1);
+  const lineAt = (at: number) => {
+    let lo = 0;
+    let hi = starts.length - 1;
+    while (lo < hi) {
+      const mid = (lo + hi + 1) >> 1;
+      if (starts[mid] <= at) lo = mid;
+      else hi = mid - 1;
+    }
+    return lo + 1;
+  };
+  const keys = (list: string) => list.split(",").map((k) => k.trim()).filter(Boolean);
+  const out: Use[] = [];
+  for (const m of text.matchAll(CITE)) for (const name of keys(m[1])) out.push({ kind: "cite", name, line: lineAt(m.index!) });
+  for (const m of text.matchAll(REF)) for (const name of keys(m[1])) out.push({ kind: "ref", name, line: lineAt(m.index!) });
+  for (const m of text.matchAll(GRAPHIC)) out.push({ kind: "graphic", name: m[1].trim(), line: lineAt(m.index!) });
+  for (const m of text.matchAll(VALUE)) out.push({ kind: "value", name: m[2].trim(), line: lineAt(m.index!), command: m[1] });
+  for (const m of text.matchAll(NBFIG)) out.push({ kind: "figure", name: m[1].trim(), line: lineAt(m.index!) });
+  for (const use of out.filter((u) => u.kind === "graphic")) {
+    const id = FIGURE_FILE.exec(use.name)?.[1];
+    if (id) out.push({ kind: "figure", name: id, line: use.line });
+  }
+  return out;
+}
 
 export interface OutlineItem {
   kind: "heading" | "figure" | "table" | "input";
@@ -232,11 +284,14 @@ export async function refreshIndex(): Promise<ProjectIndex> {
       next.figures.push({ id, notebook, stale: info.stale.includes(id), used: usedFigures.has(id) });
     }
     for (const name of info.value_names ?? []) {
-      next.values.push({ name, notebook, value: store[notebook]?.[name] ?? null, used: usedValues.has(name) });
+      next.values.push({ name, notebook, value: store[notebook]?.[name] ?? null, used: usedValues.has(name), stale: info.stale.includes("values") });
     }
   }
 
-  if (mine === job) index = next; // a newer scan may have finished first
+  if (mine === job) {
+    index = next; // a newer scan may have finished first
+    for (const listener of indexListeners) listener(next);
+  }
   return next;
 }
 
